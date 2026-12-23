@@ -1,0 +1,73 @@
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>總表</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 10px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #ffffff;
+      color: #222222;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    td {
+      padding: 8px 2px;
+      border-bottom: 1px solid #eeeeee;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+    tr:last-child td { border-bottom: none; }
+    .label { color: #555555; text-align: left; }
+    .val { font-weight: 700; text-align: right; color: #1a73e8; font-variant-numeric: tabular-nums; }
+    .up { color: #d93025; }   /* 台股紅漲 */
+    .down { color: #188038; } /* 台股綠跌 */
+    .status { font-size: 14px; color: #888888; padding: 10px 0; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1c1c1e; color: #f2f2f7; }
+      td { border-bottom-color: #2c2c2e; }
+      .label { color: #aeaeb2; }
+    }
+  </style>
+</head>
+<body>
+  <table id="t"><tr><td class="status">載入中...</td></tr></table>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwtidmHU4x846fEvU0v0PRRHocQXnSqvRKb7HzPeE7htNLIFqruK2Pudp9SeVh-CixZ/exec?format=json";
+
+    fetch(API_URL)
+      .then(r => r.json())
+      .then(data => {
+        const table = document.getElementById("t");
+        table.innerHTML = "";
+        (data.rows || []).forEach(([label, val]) => {
+          const tr = document.createElement("tr");
+          const tdLabel = document.createElement("td");
+          tdLabel.className = "label";
+          tdLabel.textContent = label;
+
+          const tdVal = document.createElement("td");
+          const valStr = String(val ?? "");
+          tdVal.className = "val";
+          // 自動套用台股紅漲綠跌配色（大盤%、當日差額或帶負號/正號數值）
+          if (valStr.trim().startsWith("-")) {
+            tdVal.classList.add("down");
+          } else if (valStr.trim().startsWith("+") || label.includes("%") || label.includes("差額")) {
+            const num = parseFloat(valStr.replace(/[,%]/g, ""));
+            if (num > 0) tdVal.classList.add("up");
+          }
+          tdVal.textContent = valStr;
+
+          tr.append(tdLabel, tdVal);
+          table.appendChild(tr);
+        });
+      })
+      .catch(() => {
+        document.getElementById("t").innerHTML = '<tr><td class="status">讀取失敗，請確認網址</td></tr>';
+      });
+  </script>
+</body>
+</html>
